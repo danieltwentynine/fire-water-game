@@ -1,0 +1,61 @@
+/* ponytail: palette lives here and in render.ts P{}. Reskinning is those two spots. */
+:root {
+  --bg: #0a0d16; --panel: #141a2b; --line: #2a3350;
+  --ink: #e8ecf7; --dim: #8e9ab8;
+  --fire: #ff7a45; --water: #54c8f5; --brass: #c9a227; --bad: #ff6b6b;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 1280px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+
+header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+h1 { font-size: 19px; margin: 0; letter-spacing: .2px; font-weight: 650; }
+h1 span { color: var(--dim); font-weight: 400; }
+.spacer { flex: 1; }
+.stat { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 13px; }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.badge.fire { color: var(--fire); background: color-mix(in srgb, var(--fire) 16%, transparent); }
+.badge.water { color: var(--water); background: color-mix(in srgb, var(--water) 16%, transparent); }
+.dot { width: 8px; height: 8px; border-radius: 99px; }
+.dot.ok { background: #4ade80; } .dot.off { background: var(--bad); }
+
+.stage { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0b0e18; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 40 / 18; }
+
+.veil { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(6px); }
+.card { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 24px; text-align: center; }
+.card h2 { margin: 0 0 8px; font-size: 20px; }
+.card p { margin: 0 0 16px; color: var(--dim); font-size: 14px; }
+.card .err { color: var(--bad); margin: 12px 0 0; }
+.card form { display: flex; gap: 8px; }
+
+button, input {
+  font: inherit; border-radius: 8px; border: 1px solid var(--line);
+  background: #1c2440; color: var(--ink); padding: 10px 14px;
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: #3d4a75; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { width: 100%; background: var(--fire); border-color: var(--fire); color: #1a0d06; font-weight: 600; }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+input { flex: 1; min-width: 0; text-align: center; letter-spacing: .35em; font-weight: 600; text-transform: uppercase; }
+input::placeholder { letter-spacing: .35em; color: #4d587a; }
+
+.or { margin: 14px 0; color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+.code { font-size: 40px; font-weight: 700; letter-spacing: .2em; margin: 4px 0 18px; color: var(--brass); }
+.keys { margin-top: 16px !important; font-size: 12px !important; }
+kbd { background: #1c2440; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; padding: 1px 5px; margin: 0 1px; font: inherit; font-size: 11px; }
+
+.win h2 { color: var(--brass); }
+.score { display: flex; justify-content: center; gap: 28px; margin: 18px 0 22px; }
+.score div { display: flex; flex-direction: column; }
+.score b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.score span { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
