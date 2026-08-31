@@ -53,6 +53,7 @@ export type Body = {
 
 export type State = {
   tick: number; t: number; deaths: number; won: boolean;
+  paused: Char | null; // who pressed it — the pause screen names them
   fire: Body; water: Body;
   gems: boolean[];               // parallel to gemEnts(level)
   sw: Record<string, boolean>;   // levers and plates share one namespace
@@ -111,7 +112,7 @@ export function newState(lv: Level, deaths = 0): State {
     if (e.type === 'lift') lifts[e.id] = 0;
   }
   return {
-    tick: 0, t: 0, deaths, won: false,
+    tick: 0, t: 0, deaths, won: false, paused: null,
     fire: spawnBody(lv, 'fire'), water: spawnBody(lv, 'water'),
     gems: gemEnts(lv).map(() => false),
     sw, lifts, atExit: { fire: false, water: false },
@@ -225,18 +226,23 @@ export function stepTriggers(lv: Level, st: State): 'ok' | 'die' {
   return 'ok';
 }
 
-/** Authoritative tick. Returns a fresh state on death (level restarts, deaths persist). */
-export function hostTick(lv: Level, st: State, inputs: Record<Char, Input>): State {
-  if (st.won) return st;
+/**
+ * Authoritative tick. Returns a fresh state on death (level restarts, attempts persist).
+ * `ghosted` means a player's updates have stopped: a death while the connection is
+ * gone is the network's fault, so it restarts the level without costing an attempt.
+ */
+export function hostTick(lv: Level, st: State, inputs: Record<Char, Input>, ghosted = false): State {
+  if (st.won || st.paused) return st;
   st.tick++; st.t += DT;
   stepLifts(lv, st, [st.fire, st.water]);
   for (const c of CHARS) stepBody(lv, st, c, inputs[c]);
-  return stepTriggers(lv, st) === 'die' ? newState(lv, st.deaths + 1) : st;
+  if (stepTriggers(lv, st) !== 'die') return st;
+  return newState(lv, ghosted ? st.deaths : st.deaths + 1);
 }
 
 /** Guest tick: predicts only its own body. World state arrives via snapshots. */
 export function guestTick(lv: Level, st: State, me: Char, inp: Input) {
-  if (st.won) return;
+  if (st.won || st.paused) return;
   st.tick++; st.t += DT;
   stepLifts(lv, st, [st[me]]);
   stepBody(lv, st, me, inp);
@@ -252,6 +258,7 @@ export function reconcile(st: State, snap: State, me: Char) {
   const hard = snap.deaths !== st.deaths || snap.tick < st.tick - 30;
 
   st.tick = snap.tick; st.t = snap.t; st.deaths = snap.deaths; st.won = snap.won;
+  st.paused = snap.paused;
   st.gems = snap.gems; st.sw = snap.sw; st.lifts = snap.lifts; st.atExit = snap.atExit;
 
   // Remote body is purely presentational here, so ease it in rather than snapping.

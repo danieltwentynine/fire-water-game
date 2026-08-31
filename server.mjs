@@ -12,7 +12,9 @@ await app.prepare();
 
 const rooms = new Map(); // code -> { fire, water, snap, reaper }
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no I/O/0/1 to read aloud
-const ROOM_TTL = 120_000; // an empty room survives this long, so refreshes work
+// §09: never lose progress to a dropout. The level is held for 90s in the UI;
+// the room itself outlives that so they can rejoin with the same code later.
+const ROOM_TTL = 15 * 60_000;
 
 const other = r => (r === 'fire' ? 'water' : 'fire');
 const send = (ws, m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));

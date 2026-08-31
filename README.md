@@ -1,16 +1,55 @@
-# Fire & Water
+# Dani & Glei
 
-A two-player co-op puzzle platformer for **remote** play — each player sits at their
-own computer and controls one character.
+A two-player cooperative puzzle-platformer for **remote** play — one couple, two
+cities, one internet connection. Dani is fire, Glei is water, and each of you sits
+at your own computer.
+
+Built to `Dani and Glei - Design System.dc.html` (Claude Design handoff bundle).
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000  (Next.js + the room relay, one process)
 ```
 
-One player clicks **Start a room** and shares the 4-letter code (or the invite link).
-Move with `←`/`→` or `A`/`D`, jump with `↑`/`W`/`Space`, `R` restarts. Both players
-use the same keys — they're on different keyboards.
+One of you clicks **Create room** and texts over the four-letter code (or the invite
+link). Both mark ready, then start. Move with `←`/`→` or `A`/`D`, jump with `↑`/`W`/
+`Space`, `Esc` pauses, `R` restarts. You each use the same keys — you're on different
+keyboards.
+
+## The design system
+
+`§` numbers below refer to sections of the handoff document.
+
+**Colour (§02)** — both elemental ramps, the goo ramp, neutrals and status colours are
+defined once in `:root` in `globals.css` and once in the `P` object in `render.ts`.
+Nothing else picks a colour. Fire Core is never used for a status; it belongs to Dani.
+
+**Shape coding (§03)** — the accessibility spine, and a functional requirement rather
+than decoration. Every element owns a silhouette (fire a triangle, water a circle, goo
+a hexagon), a surface pattern (45° hatch, vertical bars, stipple) and a motion. Each
+character wears their shape above their head and beside their name. The rule the design
+sets is *"strip all colour from the screen and the level must still be solvable"* — that
+is verified, not assumed: the browser test desaturates the running game and captures it,
+and all three hazards stay distinguishable by pattern and badge alone. Players can hide
+the badges with the toggle under the frame; the choice persists per browser.
+
+**Type (§04)** — Outfit at 700–800 for headings, Nunito Sans for everything else,
+self-hosted through `next/font` so there's no render-blocking font request.
+
+**Art (§06)** — flat vector, two or three tones per object, with the specified signature:
+a 4px rim light on every solid. The two drawn characters are the only detailed art, and
+the scenery deliberately stays flat underneath them.
+
+**Motion (§07)** — implemented to the table: lava hatch scrolls at 14px/s, water bars
+drift at 8px/s over a 0.4Hz surface sine, goo bulges once every 5s, the lever throws 48°
+in 120ms with a 15% overshoot, the plate sinks 3px in 60ms and springs back over 180ms,
+the door opens over 400ms ease-out, the lift runs linear along a visible rail so the cause
+is legible, gems bob on 2.4s and shimmer on 2s offset per gem, and the reconnect spinner
+turns once per 1.8s — never a fake progress bar. These are presentation-only smoothing in
+`render.ts`; the simulation still sees plain booleans.
+
+**Voice** — every string follows §04's rule: "Glei dropped out. Holding the level."
+rather than "Peer connection lost (code 1006)".
 
 ## Networking: WebSocket relay + host authority
 
@@ -34,6 +73,14 @@ host authority. When both characters crowd a pressure plate there is no disagree
 to resolve, because the guest never computes plate state at all; it reads it from
 snapshots. The cost is latency, not correctness: the guest sees its own plate press
 about half a round-trip late, so the lift starts moving a beat after you step on.
+
+The design's §09 rules are implemented as written: **pause is a right, not a request**
+(either player, instantly, and the screen names who did it), **ghosting over
+rubber-banding** (a partner whose updates stop for 250ms freezes at 45% opacity instead
+of being extrapolated into lava), **never lose progress to a dropout** (the level is held
+for 90 seconds, the room outlives that so the same code still works later, and a death
+during a dropout does not cost an attempt), and **latency shown, not hidden** (both pings
+sit permanently in the HUD, amber past 150ms and red past 400ms).
 
 **Known ceiling:** the host is a browser tab. If that player backgrounds their tab,
 `requestAnimationFrame` throttles and the level stalls for both players until they
@@ -77,16 +124,34 @@ switch-and-door puzzle, and a level-complete screen. Beyond it, because each was
 once the simulation existed: all three hazards, pressure plates, a plate-driven lift
 (the actual co-op puzzle — one player holds a plate while the other rides across),
 gems, and disconnect/reconnect that resumes the level in progress rather than
-restarting it.
+restarting it. Plus the design's screens: room code, lobby with ready toggles, in-game
+HUD, pause, level complete, and partner-dropped.
 
 Not built, as agreed: level editor, leaderboards, sound, more levels, touch controls.
+
+### Deviations from the design, and why
+
+- **The frame is 20:9, not the 16:9 the header calls for.** The level is 40×18 tiles.
+  Padding it to 16:9 means five more rows of empty sky above a level whose upper third
+  is already empty, which looks worse, not better. The honest fix is level design —
+  more vertical content — not letterboxing. Changing it is a `level1.json` edit.
+- **The lava rim flickers gently, not at full 10Hz amplitude.** §07 asks for a rim light
+  flickering "around 10 Hz". High-contrast flashing in that band is a photosensitive
+  seizure risk, so it is implemented at ±15% brightness. Worth a decision from you
+  before it ships, given how much the rest of the document cares about accessibility.
+- **The goo hexagon is pointy-topped.** §03's prose says "flat-topped", but every SVG in
+  the document draws a vertex at the top. The drawings won.
+- **Level select is not built.** It is one of the prototype's seven screens, but it lists
+  twelve levels and this build has one.
 
 ## Files
 
 | | |
 |---|---|
 | `src/game/engine.ts` | the whole simulation — pure, no DOM, no React, no network |
-| `src/game/render.ts` | canvas drawing; all colours in one `P` object |
+| `src/game/render.ts` | canvas drawing; the palette, shape coding and motion table |
+| `src/app/globals.css` | design tokens and the UI component vocabulary |
+| `public/dani.png`, `glei.png` | the two drawn characters, from the handoff bundle |
 | `src/game/useRoom.ts` | socket, room identity, reconnect. Knows nothing about the game |
 | `src/game/Game.tsx` | the loop, input, and lobby UI |
 | `server.mjs` | Next.js + the relay on one port |
