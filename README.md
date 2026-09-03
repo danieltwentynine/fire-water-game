@@ -57,7 +57,7 @@ The transport was the smaller half of this decision; the bigger half is **who ow
 the physics**.
 
 - **Player 1's browser runs the only simulation.** Player 2 sends inputs and receives
-  20Hz state snapshots, predicting its own character locally so its own movement has
+  30Hz state snapshots, predicting its own character locally so its own movement has
   zero input lag, then easing toward the authoritative position.
 - **Transport is a ~60-line `ws` relay** that routes by room code and never parses the
   game. Two hops instead of one costs ~20–50ms, which is invisible here.
@@ -85,6 +85,24 @@ sit permanently in the HUD, amber past 150ms and red past 400ms).
 **Known ceiling:** the host is a browser tab. If that player backgrounds their tab,
 `requestAnimationFrame` throttles and the level stalls for both players until they
 return. Moving the simulation server-side is the fix if that turns out to matter.
+
+## Deploying
+
+The relay is a long-lived WebSocket process, so the app needs a host that keeps a
+Node server running. Vercel's serverless functions cannot hold a socket open, so
+`vercel deploy` would ship a lobby that never connects. `npm start` honours `PORT`,
+which is all Railway, Render or Fly need:
+
+```bash
+npm run build && npm start                 # what the host runs; check it locally first
+
+npm i -g @railway/cli && railway login && railway init && railway up   # Railway
+fly launch --now                                                        # Fly.io (detects Node, builds, deploys)
+# Render: new Web Service from the repo, build `npm ci && npm run build`, start `npm start`
+```
+
+If you want the front-end on Vercel anyway, host `server.mjs` elsewhere and point the
+socket URL in `useRoom.ts` at it; that line is the only coupling.
 
 ## Levels
 

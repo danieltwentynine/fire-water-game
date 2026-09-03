@@ -3,6 +3,7 @@
 
 export const TILE = 32;
 export const DT = 1 / 60;
+export const SNAP_EVERY = 2; // host ticks between snapshots -> 30Hz
 export const BW = 20; // body width
 export const BH = 28; // body height
 

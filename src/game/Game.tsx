@@ -3,12 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import levelJson from './level1.json';
 import type { Char, Input, Level, State } from './engine.ts';
-import { DT, TILE, NO_INPUT, newState, hostTick, guestTick, reconcile } from './engine.ts';
+import { DT, TILE, SNAP_EVERY, NO_INPUT, newState, hostTick, guestTick, reconcile } from './engine.ts';
 import { draw, nameOf } from './render.ts';
 import { useRoom } from './useRoom.ts';
 
 const LEVEL = levelJson as unknown as Level;
-const SNAP_EVERY = 3;      // ticks between snapshots -> 20Hz
 const GHOST_AFTER = 0.25;  // §09: freeze and fade a partner whose updates stopped
 const HOLD_SECONDS = 90;   // §09: how long a dropped partner's level is held
 const PING_EVERY = 1000;

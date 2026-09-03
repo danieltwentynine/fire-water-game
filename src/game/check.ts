@@ -5,7 +5,7 @@ import assert from 'node:assert';
 import lv from './level1.json' with { type: 'json' };
 import type { Char, Input, Level, State } from './engine.ts';
 import {
-  NO_INPUT, TILE, BW, BH, CHARS,
+  NO_INPUT, TILE, BW, BH, CHARS, SNAP_EVERY,
   newState, hostTick, guestTick, reconcile, gemEnts, doorOpen, liftRect,
 } from './engine.ts';
 
@@ -229,7 +229,7 @@ const script = (i: number) => I(i % 90 < 50 ? 'rj' : i % 90 < 70 ? 'l' : '');
 for (let i = 0; i < 400; i++) {
   H = hostTick(L, H, { fire: script(i), water: NO_INPUT });
   guestTick(L, G, 'fire', script(i));
-  if (i % 3 === 0) reconcile(G, structuredClone(H), 'fire'); // 20Hz snapshots
+  if (i % SNAP_EVERY === 0) reconcile(G, structuredClone(H), 'fire'); // snapshot cadence
 }
 const drift = Math.hypot(G.fire.x - H.fire.x, G.fire.y - H.fire.y);
 assert.ok(drift < 4, `guest tracks host within 4px (drift ${drift.toFixed(2)}px)`);
