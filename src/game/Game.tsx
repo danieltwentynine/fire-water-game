@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import Image from 'next/image';
 import levelJson from './level1.json';
 import type { Char, Input, Level, State } from './engine.ts';
@@ -32,6 +32,38 @@ function Ping({ ms }: { ms: number | null }) {
 function Avatar({ c, size }: { c: Char; size: number }) {
   return <Image src={c === 'fire' ? '/dani.png' : '/glei.png'} alt={nameOf(c)} width={size} height={size}
     className="avatar" style={{ height: size, width: 'auto' }} unoptimized />;
+}
+
+/** On-screen controls for coarse pointers. Writes the same input ref the keyboard does. */
+function Pad({ input, hidden }: { input: RefObject<Input>; hidden: boolean }) {
+  const el = useRef<HTMLDivElement>(null);
+  const held = useRef(new Map<number, keyof Input>()); // pointerId -> button under it
+  const sync = () => {
+    const on = new Set(held.current.values());
+    for (const k of ['l', 'r', 'j'] as const) input.current[k] = on.has(k);
+    el.current?.querySelectorAll<HTMLElement>('[data-k]').forEach(b => b.classList.toggle('on', on.has(b.dataset.k as keyof Input)));
+  };
+  // Tracked per pointer via elementFromPoint, so a thumb can slide from ◀ to ▶
+  // without lifting, and holding ▶ while tapping ▲ with the other thumb works.
+  const track = (e: React.PointerEvent) => {
+    if (e.type === 'pointermove' && !held.current.has(e.pointerId)) return;
+    const lifted = e.type === 'pointerup' || e.type === 'pointercancel';
+    const k = lifted ? undefined : (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.dataset.k as keyof Input | undefined;
+    if (k) held.current.set(e.pointerId, k); else held.current.delete(e.pointerId);
+    sync();
+  };
+  // A veil over the pad mid-touch would otherwise leave a direction stuck on.
+  useEffect(() => { if (hidden) { held.current.clear(); sync(); } }, [hidden]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div ref={el} className="pad" hidden={hidden}
+      onPointerDown={track} onPointerMove={track} onPointerUp={track} onPointerCancel={track}>
+      <div className="dpad">
+        <button data-k="l" aria-label="Left">◀</button>
+        <button data-k="r" aria-label="Right">▶</button>
+      </div>
+      <button className="jump" data-k="j" aria-label="Jump">▲</button>
+    </div>
+  );
 }
 
 export default function Game() {
@@ -219,6 +251,7 @@ export default function Game() {
 
   return (
     <main>
+      <div className="rotate"><b>⟳</b>Turn your phone sideways to play</div>
       <div className="stage">
         <canvas ref={cv} />
 
@@ -239,9 +272,12 @@ export default function Game() {
                 </div>
               ))}
             </div>
-            <div className="gems">
-              <i className="gem" aria-hidden />
-              <span>{hud.gems} / {hud.total}</span>
+            <div className="hud-right">
+              <div className="gems">
+                <i className="gem" aria-hidden />
+                <span>{hud.gems} / {hud.total}</span>
+              </div>
+              <button className="pause-btn" onClick={togglePause} aria-label="Pause">❚❚</button>
             </div>
           </div>
         ) : null}
@@ -249,6 +285,7 @@ export default function Game() {
         {screen === null && (
           <div className="foot">Esc to pause &nbsp;&middot;&nbsp; you each need your own door</div>
         )}
+        <Pad input={input} hidden={screen !== null} />
 
         {/* ---- room code ---- */}
         {screen === 'code' && (

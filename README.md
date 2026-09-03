@@ -14,7 +14,7 @@ npm run dev          # http://localhost:3000  (Next.js + the room relay, one pro
 One of you clicks **Create room** and texts over the four-letter code (or the invite
 link). Both mark ready, then start. Move with `←`/`→` or `A`/`D`, jump with `↑`/`W`/
 `Space`, `Esc` pauses, `R` restarts. You each use the same keys — you're on different
-keyboards.
+keyboards. On a phone or iPad, hold it sideways: on-screen controls appear for touch.
 
 ## The design system
 
@@ -145,7 +145,7 @@ gems, and disconnect/reconnect that resumes the level in progress rather than
 restarting it. Plus the design's screens: room code, lobby with ready toggles, in-game
 HUD, pause, level complete, and partner-dropped.
 
-Not built, as agreed: level editor, leaderboards, sound, more levels, touch controls.
+Not built, as agreed: level editor, leaderboards, sound, more levels.
 
 ### Deviations from the design, and why
 
